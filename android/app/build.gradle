@@ -56,6 +56,28 @@ if (googleMapsApiKey == null || googleMapsApiKey.isEmpty()) {
     googleMapsApiKey = readGoogleMapsApiKeyFromEnvFile()
 }
 
+// Firma release Android (D3-01 / H-13): NUNCA usar debug key.
+// Productivo = PWA web; APK/AAB release solo con keystore (key.properties o env).
+// key.properties y *.jks/*.keystore están en .gitignore.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader("UTF-8") { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
+def releaseStoreFilePath = System.getenv("STORE_FILE") ?: keystoreProperties.getProperty("storeFile")
+def releaseStorePassword = System.getenv("STORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")
+def releaseKeyAlias = System.getenv("KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")
+def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")
+
+def hasReleaseKeystore = releaseStoreFilePath != null && !releaseStoreFilePath.isEmpty() &&
+        releaseStorePassword != null && !releaseStorePassword.isEmpty() &&
+        releaseKeyAlias != null && !releaseKeyAlias.isEmpty() &&
+        releaseKeyPassword != null && !releaseKeyPassword.isEmpty() &&
+        rootProject.file(releaseStoreFilePath).exists()
+
 android {
     namespace = "com.trueuly.dashboardpro"
     compileSdk = flutter.compileSdkVersion
@@ -88,12 +110,43 @@ android {
         ]
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                storeFile rootProject.file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            // Fail-closed: sin keystore no se firma con debug (cierra D3-01).
+            // El build release Android falla al ensamblar si falta keystore.
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.release
+            }
         }
+    }
+}
+
+// Impide assemble/bundle release sin keystore (mensaje claro; no afecta flutter build web).
+gradle.taskGraph.whenReady { graph ->
+    def releaseAndroidTasks = graph.allTasks.findAll { task ->
+        def n = task.name.toLowerCase()
+        return (n.contains("assemblerelease") || n.contains("bundlerelease") ||
+                n.contains("packagerelease")) &&
+                !n.contains("unittest") && !n.contains("androidtest")
+    }
+    if (!releaseAndroidTasks.isEmpty() && !hasReleaseKeystore) {
+        throw new GradleException(
+            "APK/AAB release no permitido sin keystore (D3-01). " +
+            "Canal productivo = PWA: flutter build web --release --base-href /dashcampay/. " +
+            "Para QA Android release: crea android/key.properties (ver key.properties.example) " +
+            "o define STORE_FILE, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD."
+        )
     }
 }
 
