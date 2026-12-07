@@ -8,11 +8,12 @@
 build/
 
 # Environment & Secrets (NUNCA subir)
+# Incluye .env, .env.production, .env.*.example, etc.
 .env
 .env.*
-!.env.example
-!.env.*.example
 *.env.local
+.env.example
+.env.*.example
 
 #Solución
 .docs/.01_CONTEXTO_SOLUCION.md
