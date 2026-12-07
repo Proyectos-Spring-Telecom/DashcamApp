@@ -31,7 +31,7 @@ Aplicación Flutter multiplataforma (Android, iOS, Web) que funciona como monede
 | **Android** | Plugin de Kotlin **2.3.0** en `android/settings.gradle`. API key de Google Maps en `android/local.properties` (`google.maps.api.key`). Compila sin Firebase/`google-services.json`. |
 | **iOS** | Configuración en Xcode para Maps y permisos. |
 
-**Variables de entorno:** centralizadas en `lib/core/env_config.dart` (`EnvConfig`). Prioridad: `--dart-define` > `.env` (flutter_dotenv) > valores por defecto. Plantillas en `.env.example`, `.env.development.example`, etc. Ver `SETUP_SECRETS.md`.
+**Variables de entorno:** centralizadas en `lib/core/env_config.dart` (`EnvConfig`). Prioridad: `--dart-define` > `.env` (flutter_dotenv) > valores por defecto. Los archivos `.env*` (incl. plantillas) **no se versionan**; cada entorno usa `.env` / `.env.production` locales. Ver `SETUP_SECRETS.md` si aplica.
 
 **Paginación (DataTables):** En `lib/view/plugin/dataTables/components/pagination_datagrid.dart` se usa el paquete `number_pagination` 1.1.6. La API actual del widget `NumberPagination` utiliza `totalPages`, `currentPage` y `visiblePagesCount` (no `pageTotal`, `pageInit`, `threshold` ni `controlButton`).
 
@@ -76,8 +76,8 @@ La solución mezcla patrones en función del módulo:
 
 ## 1.6 API backend y configuración
 
-- **Base URL (desarrollo):** `https://dashcampay.com/apidev` — resuelta por `EnvConfig.apiBaseUrl` (plantilla `.env.development.example`).
-- **Base URL (producción):** `https://dashcampay.com/api` — plantilla `.env.production.example` vía `--dart-define-from-file`.
+- **Base URL (desarrollo):** `https://dashcampay.com/apidev` — vía `.env` / `--dart-define-from-file=.env`.
+- **Base URL (producción):** `https://dashcampay.com/api` — vía `.env.production` / `--dart-define-from-file=.env.production`.
 - **Configuración:** `API_BASE_URL` y opcionalmente `AUTH_API_BASE_URL` vía `--dart-define-from-file=.env` o `--dart-define`. Si no se define `AUTH_API_BASE_URL`, auth usa la misma base que la API general.
 - **Autenticación:** Bearer token en header `Authorization` para la mayoría de los endpoints.
 - **Flujo de sesión:** `POST /login` devuelve solo `{ token, refreshToken }`. El perfil completo (rol, permisos, cliente, etc.) se obtiene con `GET /login/me`. Renovación automática con `POST /login/refresh` ante HTTP 401 (vía `SessionInterceptor` + `TokenRefreshService`).
