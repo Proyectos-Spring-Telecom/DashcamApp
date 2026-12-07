@@ -1,0 +1,10 @@
+# Copiar a android/key.properties (gitignored) SOLO si necesitas APK/AAB release de QA.
+# Productivo DashCamPay = PWA web; no se requiere keystore para el deploy en /dashcampay/.
+#
+#   cp android/key.properties.example android/key.properties
+#
+# storeFile es relativo a la carpeta android/ (p. ej. app/upload-keystore.jks).
+storeFile=app/upload-keystore.jks
+storePassword=
+keyAlias=
+keyPassword=

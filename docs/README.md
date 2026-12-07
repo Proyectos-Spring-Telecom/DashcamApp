@@ -1,4 +1,4 @@
-# Monedero Digital - Flutter Wallet App
+# Monedero Digital Dashcam - Wallet App
 
 📱 Introducción
 
@@ -36,17 +36,30 @@ Para usar Monedero Digital, sigue estos pasos:
 4. Actualice la configuración de Firebase en el `main.dart` archivo.
 5. Ejecuta la aplicación con `flutter run`.
 
-## Construir en web (deploy en /dashcampay/)
+## Construir en web (PWA)
 
-Si tu app se sirve desde una carpeta en el servidor como `/dashcampay/`, debes compilar con `--base-href` para que el `build/web/index.html` quede con:
+**Canal productivo:** PWA web por path:
 
-`<base href="/dashcampay/">`
+| Ambiente | `base-href` | Env file | Salida |
+|----------|-------------|----------|--------|
+| Dev | `/dashcampaydev/` | `.env` | `build/web-dev/` |
+| Prod | `/dashcampay/` | `.env.production` | `build/web-prod/` |
 
-Comando:
+Flutter **no** reescribe `start_url` / `scope` del `manifest.json` con `--base-href`. Sin ese ajuste, instalar la PWA desde Dev puede abrir Prod. Usa el script (build + patch de manifest/nombre):
 
-`flutter build web --release --base-href /dashcampay/`
+```bash
+./scripts/build_web_pwa.sh dev    # → build/web-dev/
+./scripts/build_web_pwa.sh prod   # → build/web-prod/
+./scripts/build_web_pwa.sh all
+```
 
-Importante: **sube al servidor la carpeta `build/web/`**, no `web/`.
+Equivale a `flutter build web --release --base-href … --dart-define-from-file=… --no-wasm-dry-run` y luego `scripts/patch_web_pwa_manifest.py`.
+
+Importante: **sube al servidor** el contenido de `build/web-dev/` o `build/web-prod/`, no la carpeta `web/` del repo. Tras cambiar Dev, desinstala la PWA vieja y limpia datos del sitio antes de reinstalar.
+
+### Android APK (no productivo)
+
+No se entrega APK/AAB a tiendas. `flutter build apk --release` exige `android/key.properties` (ver `android/key.properties.example`); sin keystore el build falla a propósito (hallazgo D3-01: no firmar release con debug key). Debug/local: `flutter run` sigue usando la firma debug.
 
 ## Screenshots
 
